@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grounded 2 Armor Set and Slot Finder</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #14181c;
+    --panel: #1d2329;
+    --border: #2d363f;
+    --text: #e6ebef;
+    --muted: #9aa7b2;
+    --accent: #7fb88a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  header {
+    padding: 1.25rem 1rem 0.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 1.3rem; margin: 0 0 0.25rem; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.75rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 1rem 2rem; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .controls label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.75rem;
+    color: var(--muted);
+    gap: 0.2rem;
+  }
+  select, input[type="number"] {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+    min-width: 140px;
+  }
+  .view-toggle { display: flex; gap: 0.4rem; margin-left: auto; align-self: flex-end; }
+  .view-toggle button {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .view-toggle button.active { background: var(--accent); color: #0f140f; border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; cursor: pointer; white-space: nowrap; position: sticky; top: 0; background: var(--bg); }
+  th.sorted-asc::after { content: " \2191"; }
+  th.sorted-desc::after { content: " \2193"; }
+  tbody tr:hover { background: rgba(127,184,138,0.06); }
+  .pill {
+    display: inline-block;
+    font-size: 0.7rem;
+    padding: 0.08rem 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .set-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 0.9rem;
+  }
+  .set-card h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+  .set-card .meta { color: var(--muted); font-size: 0.78rem; margin-bottom: 0.5rem; }
+  .set-card .bonus { font-size: 0.85rem; margin-bottom: 0.5rem; }
+  .set-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.82rem; }
+  .set-card li { margin-bottom: 0.15rem; }
+  .hidden { display: none !important; }
+  .empty-note { color: var(--muted); font-size: 0.85rem; padding: 1rem 0; }
+  footer {
+    max-width: 1100px;
+    margin: 1.5rem auto 2rem;
+    padding: 0 1rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Grounded 2 Armor Set and Slot Finder</h1>
+  <p class="sub">All head, body, and leg armor pieces with defense, resistance, piece effects, and set bonuses. Filter by archetype, slot, set, or minimum defense.</p>
+</header>
+<main>
+  <div class="controls">
+    <label>Archetype
+      <select id="f-archetype"><option value="">All</option></select>
+    </label>
+    <label>Slot
+      <select id="f-slot"><option value="">All</option></select>
+    </label>
+    <label>Set
+      <select id="f-set"><option value="">All</option></select>
+    </label>
+    <label>Min defense
+      <input type="number" id="f-defense" min="0" step="1" placeholder="0">
+    </label>
+    <div class="view-toggle">
+      <button id="btn-pieces" class="active" type="button">Pieces</button>
+      <button id="btn-sets" type="button">Sets</button>
+    </div>
+  </div>
+
+  <div id="pieces-view">
+    <div class="table-wrap">
+      <table id="pieces-table">
+        <thead>
+          <tr>
+            <th data-key="name">Name</th>
+            <th data-key="archetype">Archetype</th>
+            <th data-key="slot">Slot</th>
+            <th data-key="defense">Defense</th>
+            <th data-key="resistance">Resistance</th>
+            <th data-key="piece_effect">Piece Effect</th>
+            <th data-key="set">Set</th>
+            <th data-key="set_bonus">Set Bonus</th>
+          </tr>
+        </thead>
+        <tbody id="pieces-body"></tbody>
+      </table>
+    </div>
+    <p id="pieces-empty" class="empty-note hidden">No pieces match these filters.</p>
+  </div>
+
+  <div id="sets-view" class="hidden">
+    <div id="sets-body"></div>
+    <p id="sets-empty" class="empty-note hidden">No sets match these filters.</p>
+  </div>
+</main>
+<footer>
+  Source: <a href="https://bloxodes.com/wiki/grounded-2/armor" style="color:inherit">bloxodes.com/wiki/grounded-2/armor</a>, fetched 2026-12-15. Single source; verify in game. Unofficial fan tool, not affiliated with the game's publisher.
+</footer>
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var state = { sortKey: "name", sortDir: "asc", view: "pieces" };
+  var uniqueSorted = ArmorLogic.uniqueSorted;
+
+  function populateSelect(id, values) {
+    var el = document.getElementById(id);
+    values.forEach(function (v) {
+      var opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      el.appendChild(opt);
+    });
+  }
+
+  function currentFilters() {
+    return {
+      archetype: document.getElementById("f-archetype").value,
+      slot: document.getElementById("f-slot").value,
+      set: document.getElementById("f-set").value,
+      minDefense: parseFloat(document.getElementById("f-defense").value) || 0
+    };
+  }
+
+  function filteredRows() {
+    return ArmorLogic.filterRows(ARMOR_DATA, currentFilters());
+  }
+
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return "";
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function fmtDefense(v) { return v === null ? "–" : String(v); }
+  function fmtResistance(v) { return v === null ? "–" : (v + "%"); }
+  function fmtText(v) { return v === null ? "–" : escapeHtml(v); }
+
+  function renderPieces() {
+    var rows = ArmorLogic.sortRows(filteredRows(), state.sortKey, state.sortDir);
+    var body = document.getElementById("pieces-body");
+    body.innerHTML = "";
+    rows.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + fmtText(row.name) + "</td>" +
+        "<td><span class=\"pill\">" + fmtText(row.archetype) + "</span></td>" +
+        "<td>" + fmtText(row.slot) + "</td>" +
+        "<td>" + fmtDefense(row.defense) + "</td>" +
+        "<td>" + fmtResistance(row.resistance) + "</td>" +
+        "<td>" + fmtText(row.piece_effect) + "</td>" +
+        "<td>" + fmtText(row.set) + "</td>" +
+        "<td>" + fmtText(row.set_bonus) + "</td>";
+      body.appendChild(tr);
+    });
+    document.getElementById("pieces-empty").classList.toggle("hidden", rows.length > 0);
+
+    var headers = document.querySelectorAll("#pieces-table th");
+    headers.forEach(function (th) {
+      th.classList.remove("sorted-asc", "sorted-desc");
+      if (th.dataset.key === state.sortKey) {
+        th.classList.add(state.sortDir === "asc" ? "sorted-asc" : "sorted-desc");
+      }
+    });
+  }
+
+  function renderSets() {
+    var rows = filteredRows();
+    var sets = ArmorLogic.buildSets(rows);
+    var body = document.getElementById("sets-body");
+    body.innerHTML = "";
+    sets.forEach(function (s) {
+      var card = document.createElement("div");
+      card.className = "set-card";
+      var piecesHtml = s.pieces
+        .slice()
+        .sort(function (a, b) { return a.slot.localeCompare(b.slot); })
+        .map(function (p) {
+          return "<li>" + fmtText(p.slot) + ": " + fmtText(p.name) + " (defense " + fmtDefense(p.defense) + ", resistance " + fmtResistance(p.resistance) + ")</li>";
+        })
+        .join("");
+      card.innerHTML =
+        "<h3>" + fmtText(s.name) + "</h3>" +
+        "<div class=\"meta\"><span class=\"pill\">" + fmtText(s.archetype) + "</span> &middot; " + s.pieces.length + " piece(s) in view &middot; total defense " + s.totalDefense + "</div>" +
+        (s.bonus ? "<div class=\"bonus\"><strong>Set bonus:</strong> " + fmtText(s.bonus) + "</div>" : "") +
+        "<ul>" + piecesHtml + "</ul>";
+      body.appendChild(card);
+    });
+    document.getElementById("sets-empty").classList.toggle("hidden", sets.length > 0);
+  }
+
+  function render() {
+    if (state.view === "pieces") {
+      renderPieces();
+    } else {
+      renderSets();
+    }
+  }
+
+  function init() {
+    populateSelect("f-archetype", uniqueSorted(ARMOR_DATA.map(function (r) { return r.archetype; })));
+    populateSelect("f-slot", uniqueSorted(ARMOR_DATA.map(function (r) { return r.slot; })));
+    populateSelect("f-set", uniqueSorted(ARMOR_DATA.map(function (r) { return r.set; })));
+
+    ["f-archetype", "f-slot", "f-set"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", render);
+    });
+    document.getElementById("f-defense").addEventListener("input", render);
+
+    document.querySelectorAll("#pieces-table th").forEach(function (th) {
+      th.addEventListener("click", function () {
+        var key = th.dataset.key;
+        if (state.sortKey === key) {
+          state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+        } else {
+          state.sortKey = key;
+          state.sortDir = "asc";
+        }
+        render();
+      });
+    });
+
+    document.getElementById("btn-pieces").addEventListener("click", function () {
+      state.view = "pieces";
+      document.getElementById("btn-pieces").classList.add("active");
+      document.getElementById("btn-sets").classList.remove("active");
+      document.getElementById("pieces-view").classList.remove("hidden");
+      document.getElementById("sets-view").classList.add("hidden");
+      render();
+    });
+    document.getElementById("btn-sets").addEventListener("click", function () {
+      state.view = "sets";
+      document.getElementById("btn-sets").classList.add("active");
+      document.getElementById("btn-pieces").classList.remove("active");
+      document.getElementById("sets-view").classList.remove("hidden");
+      document.getElementById("pieces-view").classList.add("hidden");
+      render();
+    });
+
+    render();
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+})();
+</script>
+</body>
+</html>
